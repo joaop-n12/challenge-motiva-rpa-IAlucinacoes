@@ -75,34 +75,34 @@ def gerar_estimativa(premissas_path: Path | None = None, destino: Path | None = 
         f"Volume: {premissas['volume']['ccos']} CCOs × {premissas['volume']['turnos_por_dia']} turnos/dia × "
         f"{premissas['volume']['dias_por_mes']} dias = **{_num(n)} passagens de turno por mês**.",
         "",
-        "## Resumo",
+        "## Comparação direta",
         "",
-        "| Indicador | Manual | Com o robô | Ganho |",
+        "| Métrica | Processo atual | Com automação | Diferença |",
         "|---|---|---|---|",
-        f"| Minutos de pessoas por passagem | {r['man_min']:.0f} min | {r['aut_min']:.0f} min | **−{reducao:.0%}** |",
-        f"| Horas de pessoas por mês | {_num(r['man_min'] * n / 60)} h | {_num(r['aut_min'] * n / 60)} h | "
+        f"| Tempo de equipe em cada troca de turno | {r['man_min']:.0f} min | {r['aut_min']:.0f} min | **−{reducao:.0%}** |",
+        f"| Horas de equipe no mês (4 CCOs) | {_num(r['man_min'] * n / 60)} h | {_num(r['aut_min'] * n / 60)} h | "
         f"**{_num(horas_liberadas)} h liberadas** |",
-        f"| Custo por passagem (pessoas + IA) | {_brl(r['man_rs'])} | {_brl(r['aut_rs'])} | {_brl(r['man_rs'] - r['aut_rs'])} |",
-        f"| Custo por mês | {_brl(r['man_rs'] * n)} | {_brl(r['aut_rs'] * n)} | **{_brl((r['man_rs'] - r['aut_rs']) * n)} / mês** |",
+        f"| Custo de cada troca (mão de obra + IA) | {_brl(r['man_rs'])} | {_brl(r['aut_rs'])} | {_brl(r['man_rs'] - r['aut_rs'])} |",
+        f"| Custo no mês | {_brl(r['man_rs'] * n)} | {_brl(r['aut_rs'] * n)} | **{_brl((r['man_rs'] - r['aut_rs']) * n)} / mês** |",
         "",
-        "## Detalhe por etapa",
+        "## De onde vêm os números",
         "",
-        "**Manual (AS-IS)**",
+        "**Processo atual, etapa por etapa**",
         "",
-        "| Etapa | Minutos | Custo |",
+        "| O que a equipe faz | Min | R$ |",
         "|---|---|---|",
         *[f"| {e} | {m:.1f} | {_brl(v)} |" for e, m, v in r["manual"]],
         f"| **Total** | **{r['man_min']:.1f}** | **{_brl(r['man_rs'])}** |",
         "",
-        "**Com o robô (TO-BE)**",
+        "**Com automação, etapa por etapa**",
         "",
-        "| Etapa | Minutos | Custo |",
+        "| O que a equipe faz | Min | R$ |",
         "|---|---|---|",
         *[f"| {e} | {m:.1f} | {_brl(v)} |" for e, m, v in r["automatizado"]],
         f"| IA (OpenAI) | — | {_brl(r['ia_rs'])} |",
         f"| **Total** | **{r['aut_min']:.1f}** | **{_brl(r['aut_rs'])}** |",
         "",
-        "## Ganhos que não entram na conta",
+        "## Benefícios fora da planilha",
         "",
         "- **Nada se perde na troca de turno:** o robô compara o livro com o sistema e mostra as pendências "
         "críticas que ninguém citou — no manual, isso depende da memória de quem sai.",
@@ -116,10 +116,10 @@ def gerar_estimativa(premissas_path: Path | None = None, destino: Path | None = 
     medido = _tempo_medido()
     if medido:
         qtd, media = medido
-        l += ["## Tempo medido do robô", "",
+        l += ["## Medição real da IA neste repositório", "",
               f"Média de **{media:.1f} s** por passagem para ler o livro com a OpenAI ({qtd} passagem(ns) no banco). "
               "Somando regras e relatório, o turno que entra recebe tudo em menos de 1 minuto.", ""]
-    l += ["## O que continua manual (de propósito)", "",
+    l += ["## Etapas que seguem com pessoas", "",
           "- **A aprovação**: o operador que entra revisa e aprova; no turno vermelho, o supervisor também.",
           "- **A conversa entre os operadores** continua, mais curta e guiada pelo relatório.", ""]
     destino = Path(destino or RAIZ / "docs" / "estimativa_ganho.md")

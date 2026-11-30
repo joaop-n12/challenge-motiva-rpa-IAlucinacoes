@@ -4,20 +4,20 @@
 
 Volume: 4 CCOs × 3 turnos/dia × 30 dias = **360 passagens de turno por mês**.
 
-## Resumo
+## Comparação direta
 
-| Indicador | Manual | Com o robô | Ganho |
+| Métrica | Processo atual | Com automação | Diferença |
 |---|---|---|---|
-| Minutos de pessoas por passagem | 79 min | 18 min | **−77%** |
-| Horas de pessoas por mês | 474 h | 108 h | **366 h liberadas** |
-| Custo por passagem (pessoas + IA) | R$ 77,42 | R$ 17,05 | R$ 60,37 |
-| Custo por mês | R$ 27.870,00 | R$ 6.138,00 | **R$ 21.732,00 / mês** |
+| Tempo de equipe em cada troca de turno | 79 min | 18 min | **−77%** |
+| Horas de equipe no mês (4 CCOs) | 474 h | 108 h | **366 h liberadas** |
+| Custo de cada troca (mão de obra + IA) | R$ 77,42 | R$ 17,05 | R$ 60,37 |
+| Custo no mês | R$ 27.870,00 | R$ 6.138,00 | **R$ 21.732,00 / mês** |
 
-## Detalhe por etapa
+## De onde vêm os números
 
-**Manual (AS-IS)**
+**Processo atual, etapa por etapa**
 
-| Etapa | Minutos | Custo |
+| O que a equipe faz | Min | R$ |
 |---|---|---|
 | Operador que sai passa o livro a limpo / escreve e-mail de passagem | 15.0 | R$ 13,75 |
 | Conversa de passagem (os dois operadores, 15 min cada) | 30.0 | R$ 27,50 |
@@ -26,9 +26,9 @@ Volume: 4 CCOs × 3 turnos/dia × 30 dias = **360 passagens de turno por mês**.
 | Supervisor lê os e-mails de passagem e liga para entender o turno crítico | 10.0 | R$ 14,17 |
 | **Total** | **79.0** | **R$ 77,42** |
 
-**Com o robô (TO-BE)**
+**Com automação, etapa por etapa**
 
-| Etapa | Minutos | Custo |
+| O que a equipe faz | Min | R$ |
 |---|---|---|
 | Operador que sai fotografa/envia o livro (ou dita ao agente de voz) | 2.0 | R$ 1,83 |
 | Conversa de passagem curta, guiada pelo relatório (5 min cada) | 10.0 | R$ 9,17 |
@@ -37,7 +37,7 @@ Volume: 4 CCOs × 3 turnos/dia × 30 dias = **360 passagens de turno por mês**.
 | IA (OpenAI) | — | R$ 0,05 |
 | **Total** | **18.0** | **R$ 17,05** |
 
-## Ganhos que não entram na conta
+## Benefícios fora da planilha
 
 - **Nada se perde na troca de turno:** o robô compara o livro com o sistema e mostra as pendências críticas que ninguém citou — no manual, isso depende da memória de quem sai.
 - **Divergências aparecem na hora:** o livro diz "resolvido" e o sistema diz "aberto" → o robô aponta para dar baixa; protocolo citado errado → alerta.
@@ -45,11 +45,11 @@ Volume: 4 CCOs × 3 turnos/dia × 30 dias = **360 passagens de turno por mês**.
 - **Supervisor só é chamado quando precisa** (turno vermelho), com o relatório pronto.
 - **Trilha de auditoria:** quem passou, quem recebeu, quem aprovou, com que comentário e a que horas.
 
-## Tempo medido do robô
+## Medição real da IA neste repositório
 
 Média de **8.2 s** por passagem para ler o livro com a OpenAI (2 passagem(ns) no banco). Somando regras e relatório, o turno que entra recebe tudo em menos de 1 minuto.
 
-## O que continua manual (de propósito)
+## Etapas que seguem com pessoas
 
 - **A aprovação**: o operador que entra revisa e aprova; no turno vermelho, o supervisor também.
 - **A conversa entre os operadores** continua, mais curta e guiada pelo relatório.
