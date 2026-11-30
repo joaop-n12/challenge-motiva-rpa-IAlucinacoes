@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block titulo %}{{ p.codigo }}{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <div>
+    <h1>{{ p.codigo }} · {{ p.turno | turno }}</h1>
+    <div class="suave">{{ p.concessao }} · {{ p.operador_saida }} → {{ p.operador_entrada }} · enviada {{ {"painel": "pelo painel", "voz": "pelo agente de voz", "linha_de_comando": "pela linha de comando"}.get(p.canal, p.canal) }} em {{ p.criado_em | data }}</div>
+  </div>
+  <div style="text-align:right">
+    {% if p.criticidade %}<span class="selo {{ p.criticidade }}">{{ CRITICIDADE[p.criticidade] }}</span>{% endif %}
+    <span class="selo {{ p.status }}">{{ STATUS_TURNO[p.status] }}</span>
+    {% if p.arquivo_relatorio %}<div style="margin-top:8px"><a class="botao secundario" href="/turnos/{{ p.id }}/relatorio" target="_blank">Abrir relatório final</a></div>{% endif %}
+  </div>
+</div>
+
+{% if p.status == "PENDENTE_LIVRO" %}
+<div class="cartao"><div class="alerta CRITICO"><b>Exceção: sem livro do turno.</b> A passagem não pode seguir para aprovação. Quem passa o turno ({{ p.operador_saida }}) foi avisado por e-mail para enviar o livro.
+{% for av in p.avisos_ia %}<br>{{ av }}{% endfor %}</div>
+<a class="botao" href="/turnos/nova?concessao={{ p.concessao | urlencode }}&turno={{ p.turno | urlencode }}&operador_saida={{ p.operador_saida | urlencode }}&operador_entrada={{ p.operador_entrada | urlencode }}">Enviar o livro agora</a></div>
+{% endif %}
+
+{% if p.avisos_ia %}{% for av in p.avisos_ia %}<div class="alerta">{{ av }}</div>{% endfor %}{% endif %}
+
+{% if a %}
+<div class="colunas">
+  <div>
+    <div class="cartao">
+      <h2>Relatório escrito pela IA <span class="pequeno suave">({{ p.relatorio.motor }})</span></h2>
+      <p><b>{{ p.relatorio.resumo_executivo }}</b></p>
+      <h3>Prioridades do turno que entra</h3>
+      <ol>{% for x in p.relatorio.prioridades %}<li>{{ x }}</li>{% endfor %}</ol>
+      <h3>Para o agente de voz falar</h3>
+      <p class="suave">“{{ p.relatorio.mensagem_para_falar }}”</p>
+      {% if p.relatorio.pontos_de_atencao %}
+      <h3>Pontos de atenção para quem aprova</h3>
+      <ul>{% for x in p.relatorio.pontos_de_atencao %}<li>{{ x }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+
+    <div class="cartao">
+      <h2>Regra de decisão: criticidade do turno</h2>
+      <p><span class="selo {{ a.criticidade }}">{{ a.criticidade }}</span> → aprovação de <b>{{ a.aprovacoes_exigidas | map("lower") | join(" + ") }}</b></p>
+      <ul>{% for m in a.motivos_criticidade %}<li>{{ m }}</li>{% endfor %}</ul>
+      {% if a.alertas %}<h3>Alertas</h3>
+      {% for al in a.alertas %}<div class="alerta {{ al.nivel }}">{{ al.mensagem }}{% if al.exige_justificativa %} <b>(exige comentário para aprovar)</b>{% endif %}</div>{% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="cartao">
+      <h2>Livro do turno</h2>
+      {% if p.tipo_livro == "imagem" %}
+        <a href="/turnos/{{ p.id }}/livro" target="_blank"><img src="/turnos/{{ p.id }}/livro" alt="Foto do livro" style="width:100%;border-radius:8px;border:1px solid var(--borda)"></a>
+      {% elif p.tipo_livro == "pdf" %}
+        <iframe src="/turnos/{{ p.id }}/livro" style="width:100%;height:420px;border:1px solid var(--borda);border-radius:8px"></iframe>
+      {% endif %}
+      {% if p.relato %}<h3>Relato</h3><div class="pre">{{ p.relato }}</div>{% endif %}
+      <h3>Como a IA leu</h3>
+      <p class="pequeno">Motor <b>{{ p.motor_ia }}</b> · {{ "%.1f" | format(p.segundos_ia) }} s · legibilidade <b>{{ p.leitura.legibilidade | lower }}</b> · confiança <b>{{ p.leitura.confianca | pct }}</b>
+      {% if p.leitura.operador_citado %} · assinado por {{ p.leitura.operador_citado }}{% endif %}</p>
+      {% if p.leitura.trechos_ilegiveis %}<p class="pequeno"><b>Não lido com segurança:</b> {{ p.leitura.trechos_ilegiveis | join("; ") }}</p>{% endif %}
+      {% if p.leitura.recursos_indisponiveis %}<p class="pequeno"><b>Recursos indisponíveis:</b> {{ p.leitura.recursos_indisponiveis | join("; ") }}</p>{% endif %}
+      {% if p.leitura.recados %}<p class="pequeno"><b>Recados:</b> {{ p.leitura.recados | join("; ") }}</p>{% endif %}
+      {% if p.leitura.instrucoes_ignoradas %}<p class="pequeno"><b>Instruções à IA ignoradas:</b> {{ p.leitura.instrucoes_ignoradas | join("; ") }}</p>{% endif %}
+    </div>
+  </div>
+</div>
+
+<form method="post" action="/turnos/{{ p.id }}/decisao">
+<div class="cartao">
+  <h2>Ocorrências do livro × sistema</h2>
+  <table>
+    <tr><th>#</th><th>Ocorrência</th><th>Local</th><th>Situação</th><th>Prioridade</th><th>Solicitação</th><th>Proposta do robô</th></tr>
+    {% for i in a.itens %}
+    <tr>
+      <td>{{ i.numero }}</td>
+      <td>{{ i.descricao }}{% for o in i.observacoes %}<div class="pequeno suave">• {{ o }}</div>{% endfor %}</td>
+      <td>{{ i.local }}</td>
+      <td><span class="selo {{ i.situacao }}">{{ i.situacao }}</span></td>
+      <td><span class="selo {{ i.prioridade }}">{{ i.prioridade }}</span></td>
+      <td>{{ i.vinculo or "—" }}{% if i.tipo_vinculo %}<div class="pequeno suave">{{ i.tipo_vinculo | lower }}</div>{% endif %}</td>
+      <td>
+        {% if i.proposta == "ABRIR_SOLICITACAO" %}
+          {% if p.etapa_atual == "OPERADOR" %}<label style="margin:0;font-weight:500"><input type="checkbox" name="abrir" value="{{ i.numero }}" checked> abrir solicitação</label>
+          {% else %}abrir solicitação{% endif %}
+        {% elif i.proposta == "CONFERIR_BAIXA" %}conferir baixa no sistema{% else %}—{% endif %}
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="suave">Nenhuma ocorrência lida.</td></tr>{% endfor %}
+  </table>
+
+  {% if a.pendencias_sistema %}
+  <h3>Pendências do sistema que o livro não citou</h3>
+  <table>
+    <tr><th>Protocolo</th><th>Urgência</th><th>Local</th><th>Resumo</th><th>Motivo</th></tr>
+    {% for d in a.pendencias_sistema %}
+    <tr><td>{{ d.protocolo }}</td><td><span class="selo {{ d.urgencia }}">{{ d.urgencia }}</span></td><td>{{ d.local }}</td><td class="pequeno">{{ d.resumo }}</td><td class="pequeno">{{ d.motivo }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+
+{% if p.etapa_atual %}
+<div class="cartao">
+  <h2>Decisão — {{ "operador que entra" if p.etapa_atual == "OPERADOR" else "supervisor do CCO" }}</h2>
+  <label for="texto">Relatório de passagem (pode editar antes de aprovar)</label>
+  <textarea id="texto" name="texto" style="min-height:220px">{{ p.relatorio.texto_passagem }}</textarea>
+  <div class="colunas">
+    <div>
+      <label for="aprovador">Quem está decidindo</label>
+      <select id="aprovador" name="aprovador">
+        {% for n in aprovadores %}<option>{{ n }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="comentario">Comentário {% if a.exige_justificativa %}<span style="color:var(--vermelho)">(obrigatório para aprovar)</span>{% else %}(obrigatório para devolver){% endif %}</label>
+      <input type="text" id="comentario" name="comentario">
+    </div>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:10px">
+    <button class="botao" name="decisao" value="APROVAR">Aprovar{{ " e passar o turno" if "SUPERVISOR" not in a.aprovacoes_exigidas or p.etapa_atual == "SUPERVISOR" else " (segue para o supervisor)" }}</button>
+    <button class="botao perigo" name="decisao" value="DEVOLVER">Devolver ao operador que sai</button>
+  </div>
+</div>
+{% endif %}
+</form>
+{% endif %}
+
+<div class="colunas">
+  <div class="cartao">
+    <h2>Aprovações</h2>
+    <table>
+      {% for ap in p.aprovacoes %}<tr><td><b>{{ ap.nome }}</b> <span class="suave">({{ ap.papel | lower }})</span></td><td><span class="selo {{ 'CONCLUIDA' if ap.decisao == 'APROVAR' else 'DEVOLVIDA' }}">{{ ap.decisao | lower }}</span></td><td class="pequeno">{{ ap.comentario or "" }}</td><td class="pequeno suave">{{ ap.data | data }}</td></tr>
+      {% else %}<tr><td class="suave">Nenhuma decisão ainda.</td></tr>{% endfor %}
+    </table>
+    {% if p.solicitacoes_abertas %}<p>Solicitações abertas na Sprint 1: <b>{{ p.solicitacoes_abertas | join(", ") }}</b></p>{% endif %}
+  </div>
+  <div class="cartao">
+    <h2>Histórico</h2>
+    <table>{% for h in historico %}<tr><td class="pequeno suave" style="width:120px">{{ h.data | data }}</td><td class="pequeno"><b>{{ h.evento }}</b> {{ h.detalhe }}</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}

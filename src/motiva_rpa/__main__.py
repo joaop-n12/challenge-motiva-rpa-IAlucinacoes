@@ -11,6 +11,15 @@ Comandos principais
   avaliar     mede a IA nos casos rotulados (avaliacao/casos_rotulados.jsonl)
   voz         simula uma ligação chamando as funções do agente de voz
   api         sobe a API HTTP (http://localhost:8000/docs)
+
+Sprint 2 — passagem de turno do CCO
+  turno-demo     gera livros de exemplo e registra 3 passagens (PDF, foto e sem livro)
+  web            painel web: enviar livro, revisar, aprovar/devolver (http://localhost:8000)
+  turno          registra uma passagem pela linha de comando
+  turnos         lista as passagens
+  decidir-turno  aprova ou devolve uma passagem
+  voz-turno      simula a passagem de turno pelo agente de voz
+  ganho          recalcula a estimativa de ganho (docs/estimativa_ganho.md)
 """
 
 from __future__ import annotations
@@ -288,6 +297,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--porta", type=int, default=8000)
     p.add_argument("--host", default="127.0.0.1")
     p.set_defaults(func=cmd_api)
+
+    from .cli_turno import registrar_comandos
+
+    registrar_comandos(sub)
 
     args = parser.parse_args(argv)
     _log(args.verboso)

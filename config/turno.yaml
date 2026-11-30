@@ -1,0 +1,56 @@
+# =====================================================================
+# Sprint 2 — Passagem de turno do CCO
+# ---------------------------------------------------------------------
+# PREMISSA DO GRUPO: turnos, pessoas, limites e e-mails abaixo são uma
+# proposta para o protótipo e devem ser validados com a Motiva.
+# Nomes e e-mails são fictícios (domínio example.com).
+# =====================================================================
+
+# Turnos do CCO (hora de início; cada um dura 8 h)
+turnos:
+  MANHA: 6
+  TARDE: 14
+  NOITE: 22
+
+# CCO de cada concessão (mesmos códigos do cadastro de trechos da Sprint 1)
+cco:
+  VIAOESTE:
+    nome: CCO ViaOeste
+    email: cco.viaoeste@example.com
+    supervisor_email: supervisao.cco.viaoeste@example.com
+  AUTOBAN:
+    nome: CCO Motiva Autoban
+    email: cco.autoban@example.com
+    supervisor_email: supervisao.cco.autoban@example.com
+  RIOSP:
+    nome: CCO RioSP
+    email: cco.riosp@example.com
+    supervisor_email: supervisao.cco.riosp@example.com
+  VIASUL:
+    nome: CCO ViaSul
+    email: cco.viasul@example.com
+    supervisor_email: supervisao.cco.viasul@example.com
+
+# Quem pode passar e receber o turno (OPERADOR) e quem aprova turno crítico (SUPERVISOR)
+pessoas:
+  - {nome: Carla Mendes, papel: OPERADOR, email: carla.mendes@example.com}
+  - {nome: Diego Rocha, papel: OPERADOR, email: diego.rocha@example.com}
+  - {nome: Fernanda Lopes, papel: OPERADOR, email: fernanda.lopes@example.com}
+  - {nome: Marcelo Prado, papel: OPERADOR, email: marcelo.prado@example.com}
+  - {nome: Ricardo Alves, papel: SUPERVISOR, email: ricardo.alves@example.com}
+  - {nome: Simone Tavares, papel: SUPERVISOR, email: simone.tavares@example.com}
+
+regras:
+  # Solicitação com prazo vencendo dentro deste horizonte é prioridade do turno que entra
+  horizonte_sla_horas: 8
+  # Ocorrência sem protocolo é ligada a uma solicitação aberta da mesma categoria até esta distância
+  raio_vinculo_km: 1.5
+  # Abaixo desta confiança a leitura do livro exige justificativa do aprovador
+  confianca_minima: 0.6
+  # Pendências do sistema (não citadas no livro) que entram no relatório
+  urgencias_pendencia: [CRITICA, ALTA]
+
+# Arquivos aceitos para o livro do turno
+arquivos:
+  extensoes: [.pdf, .jpg, .jpeg, .png, .webp]
+  tamanho_maximo_mb: 15

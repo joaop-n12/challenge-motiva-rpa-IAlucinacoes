@@ -280,6 +280,94 @@ LEGENDA_TOBE = [
 ]
 
 
+# ---------------------------------------------------------------------------
+# Sprint 2 — passagem de turno do CCO
+# ---------------------------------------------------------------------------
+RAIAS_TURNO_ASIS = [("Operador que sai", 130), ("Operador que entra", 150), ("Supervisor\ndo CCO", 120),
+                    ("Equipes de\nconservação", 120)]
+NOS_TURNO_ASIS = [
+    No("ini", 0, 0, "inicio", "Fim do turno"),
+    No("escreve", 0, 1, "tarefa", "Passa o livro a limpo\ne escreve e-mail\nde passagem", "1"),
+    No("conversa", 0, 2, "tarefa", "Conversa de\npassagem\n(de memória)", "2"),
+    No("confere", 1, 3, "tarefa", "Confere no sistema\no que está aberto\ne o que vence", "3"),
+    No("bate", 1, 4, "decisao", "Livro bate com\no sistema?"),
+    No("liga", 0, 4, "tarefa", "Liga para quem\nsaiu para tirar\na dúvida", "4"),
+    No("abre", 1, 5, "tarefa", "Abre à mão as\nsolicitações dos\nitens novos", "5"),
+    No("sup", 2, 6, "tarefa", "Lê os e-mails; liga\nse o turno parece\ncrítico", "6"),
+    No("assume", 1, 7, "fim", "Assume o turno"),
+    No("equipe", 3, 6, "tarefa", "Recebe o pedido\nhoras depois"),
+]
+ARESTAS_TURNO_ASIS = [
+    ("ini", "escreve"),
+    ("escreve", "conversa"),
+    ("conversa", "confere"),
+    ("confere", "bate"),
+    ("bate", "liga", {"rotulo": "não", "rota": "vertical"}),
+    ("liga", "confere", {"rota": "hv", "saida": "esq", "entrada": "topo"}),
+    ("bate", "abre", {"rotulo": "sim"}),
+    ("abre", "assume", {"rota": "reta"}),
+    ("abre", "equipe", {"rota": "vh", "saida": "base", "entrada": "esq"}),
+    ("escreve", "sup", {"rota": "vh", "saida": "base", "entrada": "esq", "tracejada": True}),
+]
+LEGENDA_TURNO_ASIS = [
+    "Livro em papel ou e-mail sem padrão; passar a limpo toma tempo no fim do turno.",
+    "Passagem de memória: pendência crítica do sistema pode ser esquecida.",
+    "Conferir livro × sistema é manual e depende de quem entra.",
+    "Divergência (livro diz resolvido, sistema aberto) vira ligação e retrabalho.",
+    "Ocorrência nova do livro só vira solicitação quando alguém lembra.",
+    "O supervisor não sabe na hora que o turno é crítico.",
+]
+
+RAIAS_TURNO_TOBE = [("Operador que sai", 130), ("Robô RPA + IA\n(este projeto)", 160),
+                    ("Operador que entra\n(aprovação)", 150), ("Supervisor\n(só turno\nvermelho)", 120),
+                    ("Sprint 1:\nsolicitações\ne equipes", 120)]
+NOS_TURNO_TOBE = [
+    No("ini", 0, 0, "inicio", "Fim do turno"),
+    No("envia", 0, 1, "tarefa", "Envia foto/PDF do\nlivro ou dita ao\nagente de voz"),
+    No("valida", 1, 2, "robo", "Valida operadores,\nturno, arquivo e\nduplicidade", "1"),
+    No("tem", 1, 3, "decisao", "Livro ou\nrelato?"),
+    No("pede", 0, 3, "tarefa", "Recebe pedido\ndo livro\n(exceção)"),
+    No("le", 1, 4, "ia", "Lê o livro: PDF,\nfoto ou relato\n(saída estruturada)", "2"),
+    No("regras", 1, 5, "robo", "Cruza com o sistema:\ndivergências, itens\nnovos, pendências", "3"),
+    No("escreve", 1, 6, "ia", "Escreve o relatório\ne o resumo\nfalado", "4"),
+    No("revisa", 2, 7, "tarefa", "Revisa, edita o texto,\nescolhe itens e\naprova ou devolve", "5"),
+    No("aprova", 2, 8, "decisao", "Aprova?"),
+    No("corrige", 0, 8, "tarefa", "Corrige o livro\ne reenvia"),
+    No("verm", 2, 9, "decisao", "Turno\nVERMELHO?", texto_acima=True),
+    No("sup", 3, 9, "tarefa", "Supervisor\nrevisa e aprova"),
+    No("final", 1, 10, "robo", "Ação final: abre\nsolicitações, histórico,\nrelatório e e-mails", "6"),
+    No("fim", 1, 11, "fim", "Turno assumido"),
+    No("equipes", 4, 10, "tarefa", "Equipes recebem\nas solicitações\nnovas"),
+]
+ARESTAS_TURNO_TOBE = [
+    ("ini", "envia"),
+    ("envia", "valida"),
+    ("valida", "tem"),
+    ("tem", "pede", {"rotulo": "não", "rota": "vertical"}),
+    ("pede", "valida", {"rota": "hv", "saida": "esq", "entrada": "topo"}),
+    ("tem", "le", {"rotulo": "sim"}),
+    ("le", "regras"),
+    ("regras", "escreve"),
+    ("escreve", "revisa"),
+    ("revisa", "aprova"),
+    ("aprova", "corrige", {"rotulo": "não: devolve com motivo", "rota": "vertical"}),
+    ("aprova", "verm", {"rotulo": "sim"}),
+    ("verm", "sup", {"rotulo": "sim", "rota": "vertical"}),
+    ("verm", "final", {"rotulo": "não", "rota": "hvh"}),
+    ("sup", "final", {"rota": "hvh"}),
+    ("final", "fim"),
+    ("final", "equipes", {"rota": "vertical"}),
+]
+LEGENDA_TURNO_TOBE = [
+    "Entrada única (painel, voz ou linha de comando); erros e duplicidade são recusados.",
+    "A IA lê livro digitado, escaneado ou manuscrito: nada é passado a limpo.",
+    "Regras cruzam livro × sistema: nada crítico é esquecido na troca de turno.",
+    "A IA redige o relatório e o resumo para o agente de voz falar.",
+    "Aprovação humana: quem entra aprova; comentário obrigatório quando há alerta.",
+    "Itens novos viram solicitações da Sprint 1 na hora, com trilha completa.",
+]
+
+
 def exportar_png(*svgs: Path) -> None:
     """Opcional: gera PNG (2x) com o Chromium do Playwright, se estiver instalado."""
     try:
@@ -317,8 +405,17 @@ def main() -> None:
                  "Robô em Python + OpenAI. Números em verde: ganhos. O agente de voz (próximas sprints) usa as mesmas funções.",
                  RAIAS_TOBE, NOS_TOBE, ARESTAS_TOBE, "Ganhos", LEGENDA_TOBE, "ganho", 12,
                  PASTA / "processo_to_be.svg")
-    print(f"Gerados: {a.name}, {b.name}")
-    exportar_png(a, b)
+    c = desenhar("Sprint 2 — passagem de turno do CCO hoje (AS-IS)",
+                 "Premissa do grupo, a validar com a Motiva. Números em vermelho: pontos de dor.",
+                 RAIAS_TURNO_ASIS, NOS_TURNO_ASIS, ARESTAS_TURNO_ASIS, "Pontos de dor", LEGENDA_TURNO_ASIS, "dor", 8,
+                 PASTA / "turno_as_is.svg")
+    d = desenhar("Sprint 2 — passagem de turno do CCO automatizada (TO-BE)",
+                 "Python + OpenAI (visão). A IA lê e escreve; as regras decidem a criticidade; só pessoas aprovam. "
+                 "Números em verde: ganhos.",
+                 RAIAS_TURNO_TOBE, NOS_TURNO_TOBE, ARESTAS_TURNO_TOBE, "Ganhos", LEGENDA_TURNO_TOBE, "ganho", 12,
+                 PASTA / "turno_to_be.svg")
+    print(f"Gerados: {a.name}, {b.name}, {c.name}, {d.name}")
+    exportar_png(a, b, c, d)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Passagem de turno{% endblock %} · CCO</title>
+{% include "_estilo.html" %}
+<style>
+  header { background: #101828; color: #fff; }
+  header .barra { max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 28px; }
+  header strong { font-size: 15px; } header nav { display: flex; gap: 18px; }
+  header a { color: #d0d5dd; } header a.ativo, header a:hover { color: #fff; text-decoration: none; }
+  header .motor { margin-left: auto; font-size: 12px; color: #98a2b3; }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  .topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 18px; }
+  .botao { display: inline-block; border: 1px solid var(--azul); background: var(--azul); color: #fff; padding: 8px 16px;
+           border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+  .botao:hover { text-decoration: none; filter: brightness(1.08); }
+  .botao.secundario { background: #fff; color: var(--texto); border-color: #d0d5dd; }
+  .botao.perigo { background: #fff; color: var(--vermelho); border-color: #fda29b; }
+  .aviso { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 500; }
+  .aviso.ok { background: var(--verde-bg); color: var(--verde); border: 1px solid #abefc6; }
+  .aviso.erro { background: var(--vermelho-bg); color: var(--vermelho); border: 1px solid #fecdca; }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 12px 0 4px; }
+  input[type=text], select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 8px; font: inherit; background: #fff; }
+  textarea { min-height: 90px; resize: vertical; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 14px 16px; }
+  .kpi b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--suave); font-size: 12.5px; }
+  .colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .colunas, .kpis { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><div class="barra">
+  <strong>CCO · Passagem de turno</strong>
+  <nav>
+    <a href="/" class="{{ 'ativo' if aba == 'painel' }}">Painel</a>
+    <a href="/turnos/nova" class="{{ 'ativo' if aba == 'nova' }}">Nova passagem</a>
+    <a href="/docs">API e agente de voz</a>
+  </nav>
+  <span class="motor">IA: {{ motor }}</span>
+</div></header>
+<main>
+  {% if msg %}<div class="aviso ok">{{ msg }}</div>{% endif %}
+  {% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
+  {% block conteudo %}{% endblock %}
+</main>
+</body>
+</html>

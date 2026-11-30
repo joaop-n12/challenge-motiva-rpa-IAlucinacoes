@@ -1,0 +1,34 @@
+# =====================================================================
+# Premissas da estimativa de ganho — passagem de turno do CCO
+# PREMISSA DO GRUPO, a validar com a Motiva. Mude os números e rode:
+#   python main.py ganho
+# =====================================================================
+
+volume:
+  ccos: 4                 # ViaOeste, Autoban, RioSP e ViaSul (cadastro da Sprint 1)
+  turnos_por_dia: 3
+  dias_por_mes: 30
+  itens_novos_por_passagem: 1.5     # ocorrências do livro que viram solicitação
+  fracao_turnos_vermelhos: 0.25     # turnos que exigem o supervisor
+
+custo_hora:                 # R$ por hora, com encargos
+  operador_cco: 55
+  supervisor_cco: 85
+
+# Minutos de pessoas por passagem — processo MANUAL (AS-IS)
+manual:
+  - {etapa: "Operador que sai passa o livro a limpo / escreve e-mail de passagem", papel: operador_cco, minutos: 15}
+  - {etapa: "Conversa de passagem (os dois operadores, 15 min cada)", papel: operador_cco, minutos: 30}
+  - {etapa: "Operador que entra confere no sistema o que está aberto e o que vence", papel: operador_cco, minutos: 15}
+  - {etapa: "Abrir solicitações das ocorrências novas (6 min cada)", papel: operador_cco, minutos_por_item_novo: 6}
+  - {etapa: "Supervisor lê os e-mails de passagem e liga para entender o turno crítico", papel: supervisor_cco, minutos: 10}
+
+# Minutos de pessoas por passagem — com o robô (TO-BE)
+automatizado:
+  - {etapa: "Operador que sai fotografa/envia o livro (ou dita ao agente de voz)", papel: operador_cco, minutos: 2}
+  - {etapa: "Conversa de passagem curta, guiada pelo relatório (5 min cada)", papel: operador_cco, minutos: 10}
+  - {etapa: "Operador que entra revisa o relatório e aprova", papel: operador_cco, minutos: 5}
+  - {etapa: "Supervisor revisa e aprova (só turno vermelho)", papel: supervisor_cco, minutos: 4, so_vermelho: true}
+
+ia:
+  custo_por_passagem_reais: 0.05    # ~2 chamadas gpt-4.1-mini (leitura com imagem + relatório)

@@ -1,0 +1,25 @@
+<style>
+  :root {
+    --texto: #1d2939; --suave: #667085; --borda: #e4e7ec; --fundo: #f6f7f9; --cartao: #fff;
+    --azul: #1d4ed8; --azul-bg: #eff4ff; --verde: #067647; --verde-bg: #ecfdf3;
+    --amarelo: #b54708; --amarelo-bg: #fffaeb; --vermelho: #b42318; --vermelho-bg: #fef3f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 "Segoe UI", Inter, Arial, sans-serif; color: var(--texto); background: var(--fundo); }
+  a { color: var(--azul); text-decoration: none; } a:hover { text-decoration: underline; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 12px; } h3 { font-size: 14px; margin: 16px 0 6px; }
+  .suave { color: var(--suave); } .pequeno { font-size: 12.5px; }
+  .cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: .03em; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .selo { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .VERDE, .NORMAL, .CONCLUIDA, .RESOLVIDA { background: var(--verde-bg); color: var(--verde); }
+  .AMARELO, .ALTA, .AGUARDANDO_OPERADOR, .AGUARDANDO_SUPERVISOR, .EM_ANDAMENTO, .ALERTA { background: var(--amarelo-bg); color: var(--amarelo); }
+  .VERMELHO, .CRITICA, .DEVOLVIDA, .CRITICO, .PENDENTE_LIVRO, .PENDENTE { background: var(--vermelho-bg); color: var(--vermelho); }
+  .SUBSTITUIDA, .neutro { background: #f2f4f7; color: #475467; }
+  .alerta { border-left: 4px solid var(--amarelo); background: var(--amarelo-bg); padding: 8px 12px; border-radius: 6px; margin: 6px 0; }
+  .alerta.CRITICO { border-color: var(--vermelho); background: var(--vermelho-bg); }
+  .pre { white-space: pre-wrap; background: #f9fafb; border: 1px solid var(--borda); border-radius: 8px; padding: 12px; }
+</style>

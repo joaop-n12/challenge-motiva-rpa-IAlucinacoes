@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ p.codigo }} — Passagem de turno {{ p.turno | turno }}</title>
+{% include "_estilo.html" %}
+<style>
+  body { background: #fff; } main { max-width: 900px; margin: 0 auto; padding: 28px 24px; }
+  .cabecalho { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--texto); padding-bottom: 12px; margin-bottom: 18px; }
+  .grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .grade div { border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; }
+  .grade b { display: block; font-size: 12px; color: var(--suave); font-weight: 600; }
+  @media print { main { padding: 0; } .cartao { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="cabecalho">
+    <div>
+      <h1>Relatório de passagem de turno</h1>
+      <div class="suave">{{ p.codigo }} · {{ p.concessao }} · turno {{ p.turno | turno }}</div>
+    </div>
+    <div style="text-align:right">
+      <span class="selo {{ p.criticidade }}">{{ CRITICIDADE[p.criticidade] }}</span><br>
+      <span class="pequeno suave">Concluída em {{ p.concluida_em | data }}</span>
+    </div>
+  </div>
+
+  <div class="grade">
+    <div><b>Operador que sai</b>{{ p.operador_saida }}</div>
+    <div><b>Operador que entra</b>{{ p.operador_entrada }}</div>
+    <div><b>Livro</b>{{ {"pdf": "PDF", "imagem": "Foto do papel", "texto": "Relato"}.get(p.tipo_livro, "—") }}</div>
+    <div><b>Leitura</b>{{ p.motor_ia }}</div>
+  </div>
+
+  <div class="cartao">
+    <h2>Resumo</h2>
+    <p>{{ p.relatorio.resumo_executivo }}</p>
+    {% if p.relatorio.prioridades %}
+    <h3>Prioridades do turno que entra</h3>
+    <ol>{% for x in p.relatorio.prioridades %}<li>{{ x }}</li>{% endfor %}</ol>
+    {% endif %}
+  </div>
+
+  <div class="cartao">
+    <h2>Relatório {% if p.texto_editado %}<span class="selo neutro">revisado pelo aprovador</span>{% endif %}</h2>
+    <div class="pre">{{ p.relatorio.texto_passagem }}</div>
+  </div>
+
+  {% if a %}
+  <div class="cartao">
+    <h2>Ocorrências do livro</h2>
+    <table>
+      <tr><th>#</th><th>Ocorrência</th><th>Local</th><th>Situação</th><th>Prioridade</th><th>Solicitação</th></tr>
+      {% for i in a.itens %}
+      <tr>
+        <td>{{ i.numero }}</td><td>{{ i.descricao }}</td><td>{{ i.local }}</td>
+        <td><span class="selo {{ i.situacao }}">{{ i.situacao }}</span></td>
+        <td><span class="selo {{ i.prioridade }}">{{ i.prioridade }}</span></td>
+        <td>{{ i.vinculo or "—" }}{% if i.vinculo in p.solicitacoes_abertas %} <span class="selo neutro">aberta nesta passagem</span>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="suave">Nenhuma ocorrência no livro.</td></tr>{% endfor %}
+    </table>
+    {% if a.pendencias_sistema %}
+    <h3>Pendências do sistema não citadas no livro</h3>
+    <table>
+      <tr><th>Protocolo</th><th>Urgência</th><th>Local</th><th>Motivo</th></tr>
+      {% for d in a.pendencias_sistema %}
+      <tr><td>{{ d.protocolo }}</td><td><span class="selo {{ d.urgencia }}">{{ d.urgencia }}</span></td><td>{{ d.local }}</td><td>{{ d.motivo }}</td></tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+    {% if a.alertas %}
+    <h3>Alertas das regras</h3>
+    {% for al in a.alertas %}<div class="alerta {{ al.nivel }}">{{ al.mensagem }}</div>{% endfor %}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="cartao">
+    <h2>Aprovações</h2>
+    <table>
+      <tr><th>Quem</th><th>Papel</th><th>Decisão</th><th>Comentário</th><th>Quando</th></tr>
+      {% for ap in p.aprovacoes %}
+      <tr><td>{{ ap.nome }}</td><td>{{ ap.papel | lower }}</td><td>{{ ap.decisao | lower }}</td><td>{{ ap.comentario or "—" }}</td><td>{{ ap.data | data }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="cartao">
+    <h2>Histórico</h2>
+    <table>
+      {% for h in historico %}<tr><td class="pequeno suave" style="width:140px">{{ h.data | data }}</td><td><b>{{ h.evento }}</b> {{ h.detalhe }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  <p class="pequeno suave">Gerado pelo robô de passagem de turno (protótipo acadêmico — Challenge Motiva). Dados fictícios.</p>
+</main>
+</body>
+</html>

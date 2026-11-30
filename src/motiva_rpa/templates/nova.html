@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Nova passagem{% endblock %}
+{% block conteudo %}
+<div class="topo"><div>
+  <h1>Nova passagem de turno</h1>
+  <div class="suave">O operador que sai envia o livro de ocorrências. A IA lê, o robô confere com o sistema e o operador que entra aprova.</div>
+</div></div>
+
+<form class="cartao" method="post" action="/turnos" enctype="multipart/form-data" style="max-width:760px">
+  <div class="colunas">
+    <div>
+      <label for="concessao">CCO</label>
+      <select id="concessao" name="concessao">
+        {% for c, dados in cco.items() %}<option value="{{ c }}" {{ 'selected' if c == form.concessao }}>{{ dados.nome }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="turno">Turno que está saindo</label>
+      <input type="text" id="turno" name="turno" value="{{ form.turno or turno_atual }}" placeholder="2026-11-30-NOITE">
+    </div>
+    <div>
+      <label for="operador_saida">Operador que sai</label>
+      <select id="operador_saida" name="operador_saida">
+        {% for n in operadores %}<option {{ 'selected' if n == form.operador_saida }}>{{ n }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="operador_entrada">Operador que entra</label>
+      <select id="operador_entrada" name="operador_entrada">
+        {% for n in operadores %}<option {{ 'selected' if n == form.operador_entrada or (not form.operador_entrada and loop.index == 2) }}>{{ n }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <label for="livro">Livro de ocorrências (PDF ou foto do papel)</label>
+  <input type="file" id="livro" name="livro" accept=".pdf,.jpg,.jpeg,.png,.webp">
+  <div class="pequeno suave">Até 15 MB. A foto pode ser da folha escrita à mão.</div>
+
+  <label for="relato">Relato (opcional, ou no lugar do livro)</label>
+  <textarea id="relato" name="relato" placeholder="Ex.: 1) SP-270 km 71+400 interior: pedras na faixa 2, equipe no local...">{{ form.relato or "" }}</textarea>
+
+  <div style="margin-top:16px"><button class="botao" type="submit">Enviar para análise</button></div>
+</form>
+{% endblock %}

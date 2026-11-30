@@ -11,3 +11,6 @@ saida/*
 !saida/.gitkeep
 entrada/*
 !entrada/.gitkeep
+
+# Sprint 2: livros enviados (podem ter dados de operação) e saídas geradas
+dados/livros/

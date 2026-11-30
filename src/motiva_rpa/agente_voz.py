@@ -12,6 +12,11 @@ Funções:
   (evita relatar de novo o mesmo buraco e orienta a equipe em campo).
 - ``complementar_solicitacao``: acrescenta informação (ex.: o km que faltou).
 
+Sprint 2 — passagem de turno do CCO (mesmo FluxoTurno do painel):
+- ``iniciar_passagem_turno``: quem sai dispara a passagem (relato falado e/ou livro);
+- ``consultar_passagem_turno``: quem entra ouve o resumo escrito pela IA;
+- ``decidir_passagem_turno``: aprova ou devolve (aprovação humana).
+
 Cada resposta traz ``mensagem_para_falar``: um texto curto, pronto para o TTS,
 pensado para quem está na beira da rodovia, com ruído e pouco tempo.
 ``FERRAMENTAS`` tem as definições no formato de tools da OpenAI (Realtime API e
@@ -353,3 +358,155 @@ def executar_ferramenta(nome: str, argumentos: str | dict) -> dict:
         return _FUNCOES[nome](**args)
     except TypeError as exc:
         return {"sucesso": False, "erro": f"Argumentos inválidos: {exc}"}
+
+
+# ---------------------------------------------------------------------------
+# Sprint 2 — passagem de turno do CCO
+# ---------------------------------------------------------------------------
+
+_fluxo_turno = None
+
+
+def configurar_turno(fluxo) -> None:
+    """Permite injetar o FluxoTurno (testes, painel web)."""
+    global _fluxo_turno
+    _fluxo_turno = fluxo
+
+
+def _f():
+    global _fluxo_turno
+    if _fluxo_turno is None:
+        from .fluxo_turno import FluxoTurno
+
+        _fluxo_turno = FluxoTurno(_p())
+    return _fluxo_turno
+
+
+def _fala_status_turno(p) -> str:
+    if p.status == "PENDENTE_LIVRO":
+        return (f"Abri a passagem número {p.id}, mas ela não pode seguir: falta o livro do turno. "
+                "Mande a foto do livro pelo aplicativo ou me dite as ocorrências.")
+    if p.status == "AGUARDANDO_OPERADOR":
+        return f"A passagem número {p.id} está esperando a aprovação de {p.operador_entrada}."
+    if p.status == "AGUARDANDO_SUPERVISOR":
+        return f"A passagem número {p.id} já foi aprovada pelo operador e espera o supervisor, porque o turno é vermelho."
+    if p.status == "DEVOLVIDA":
+        motivo = next((a["comentario"] for a in reversed(p.aprovacoes) if a["decisao"] == "DEVOLVER"), "")
+        return f"A passagem número {p.id} foi devolvida. Motivo: {motivo}."
+    if p.status == "CONCLUIDA":
+        return f"O turno foi passado. Passagem número {p.id} concluída."
+    return f"A passagem número {p.id} está com situação {p.status}."
+
+
+def iniciar_passagem_turno(
+    operador_saida: str,
+    operador_entrada: str,
+    concessao: str = "VIAOESTE",
+    relato: str | None = None,
+    arquivo_livro: str | None = None,
+    turno: str | None = None,
+) -> dict:
+    """O operador que sai dispara a passagem de turno por voz (relato falado e/ou livro já enviado)."""
+    from .fluxo_turno import ErroPassagem
+
+    try:
+        p = _f().registrar(operador_saida, operador_entrada, concessao, arquivo_livro or None,
+                           relato or "", turno, canal="voz")
+    except ErroPassagem as exc:
+        return {"sucesso": False, "codigo": exc.codigo, "mensagem_para_falar": exc.mensagem}
+    fala = _fala_status_turno(p)
+    if p.status != "PENDENTE_LIVRO":
+        n = len((p.analise or {}).get("itens", []))
+        origem = "as ocorrências" if p.tipo_livro == "texto" else "o livro"
+        fala = (f"Recebi {origem} e li {n} ocorrência{'s' if n != 1 else ''}. Turno {p.criticidade.lower()}. " + fala)
+    return {"sucesso": True, "passagem_id": p.id, "codigo": p.codigo, "status": p.status,
+            "criticidade": p.criticidade or None, "mensagem_para_falar": fala}
+
+
+def consultar_passagem_turno(concessao: str = "VIAOESTE", passagem_id: int | None = None) -> dict:
+    """O operador que entra pede o resumo do turno: o agente fala o texto que a IA escreveu."""
+    fluxo = _f()
+    if passagem_id:
+        p = fluxo.repo.obter(int(passagem_id))
+    else:
+        p = next((x for x in fluxo.repo.listar(limite=50)
+                  if x.concessao == (concessao or "").upper() and x.status != "SUBSTITUIDA"), None)
+    if p is None:
+        return {"encontrada": False, "mensagem_para_falar": "Não encontrei passagem de turno para esse CCO."}
+    rel = p.relatorio or {}
+    fala = " ".join(filter(None, [rel.get("mensagem_para_falar"), _fala_status_turno(p)]))
+    return {"encontrada": True, "passagem_id": p.id, "codigo": p.codigo, "turno": p.turno, "status": p.status,
+            "criticidade": p.criticidade or None, "prioridades": rel.get("prioridades", []),
+            "mensagem_para_falar": fala}
+
+
+def decidir_passagem_turno(passagem_id: int, aprovador: str, decisao: str, comentario: str | None = None) -> dict:
+    """Aprova ou devolve a passagem por voz. Os itens propostos para virar solicitação seguem a proposta do robô."""
+    from .fluxo_turno import ErroPassagem
+
+    try:
+        r = _f().decidir(int(passagem_id), aprovador, decisao, comentario or "")
+    except ErroPassagem as exc:
+        return {"sucesso": False, "codigo": exc.codigo, "mensagem_para_falar": exc.mensagem}
+    p = r.passagem
+    fala = _fala_status_turno(p)
+    if p.solicitacoes_abertas:
+        fala += " Abri as solicitações " + "; ".join(soletrar(x) for x in p.solicitacoes_abertas) + "."
+    return {"sucesso": True, "passagem_id": p.id, "status": p.status,
+            "solicitacoes_abertas": p.solicitacoes_abertas, "mensagem_para_falar": fala}
+
+
+FERRAMENTAS += [
+    {
+        "type": "function",
+        "name": "iniciar_passagem_turno",
+        "description": (
+            "O operador do CCO que está SAINDO do turno pede para passar o turno. Use o relato falado das "
+            "ocorrências e/ou o livro já enviado pelo aplicativo. Confirme o nome de quem sai e de quem entra."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "operador_saida": {"type": "string"},
+                "operador_entrada": {"type": "string"},
+                "concessao": {"type": "string", "description": "VIAOESTE, AUTOBAN, RIOSP ou VIASUL."},
+                "relato": {"type": "string", "description": "Ocorrências ditadas pelo operador, se houver."},
+                "arquivo_livro": {"type": "string", "description": "Caminho do livro enviado pelo aplicativo."},
+            },
+            "required": ["operador_saida", "operador_entrada"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "consultar_passagem_turno",
+        "description": "O operador que ENTRA pede o resumo do turno ou a situação da passagem.",
+        "parameters": {
+            "type": "object",
+            "properties": {"concessao": {"type": "string"}, "passagem_id": {"type": "integer"}},
+        },
+    },
+    {
+        "type": "function",
+        "name": "decidir_passagem_turno",
+        "description": (
+            "Aprova ou devolve uma passagem de turno. Só o operador que entra (e o supervisor, em turno vermelho) "
+            "pode aprovar. Devolver exige motivo; alertas podem exigir comentário."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "passagem_id": {"type": "integer"},
+                "aprovador": {"type": "string"},
+                "decisao": {"type": "string", "enum": ["APROVAR", "DEVOLVER"]},
+                "comentario": {"type": "string"},
+            },
+            "required": ["passagem_id", "aprovador", "decisao"],
+        },
+    },
+]
+
+_FUNCOES.update({
+    "iniciar_passagem_turno": iniciar_passagem_turno,
+    "consultar_passagem_turno": consultar_passagem_turno,
+    "decidir_passagem_turno": decidir_passagem_turno,
+})

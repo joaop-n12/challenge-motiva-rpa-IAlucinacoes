@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="topo">
+  <div>
+    <h1>Passagens de turno</h1>
+    <div class="suave">Turno em andamento: {{ turno_atual | turno }}</div>
+  </div>
+  <a class="botao" href="/turnos/nova">+ Nova passagem</a>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><b>{{ kpis.AGUARDANDO_OPERADOR }}</b><span>aguardando operador</span></div>
+  <div class="kpi"><b>{{ kpis.AGUARDANDO_SUPERVISOR }}</b><span>aguardando supervisor</span></div>
+  <div class="kpi"><b>{{ kpis.PENDENTE_LIVRO }}</b><span>sem livro (exceção)</span></div>
+  <div class="kpi"><b>{{ kpis.DEVOLVIDA }}</b><span>devolvidas</span></div>
+  <div class="kpi"><b>{{ kpis.CONCLUIDA }}</b><span>turnos passados</span></div>
+</div>
+
+<div class="cartao">
+  <table>
+    <tr><th>Passagem</th><th>Turno</th><th>CCO</th><th>Sai → entra</th><th>Criticidade</th><th>Situação</th><th>Leitura</th></tr>
+    {% for p in passagens %}
+    <tr>
+      <td><a href="/turnos/{{ p.id }}"><b>{{ p.codigo }}</b></a></td>
+      <td>{{ p.turno | turno }}</td>
+      <td>{{ p.concessao }}</td>
+      <td>{{ p.operador_saida }} → {{ p.operador_entrada }}</td>
+      <td>{% if p.criticidade %}<span class="selo {{ p.criticidade }}">{{ p.criticidade }}</span>{% else %}—{% endif %}</td>
+      <td><span class="selo {{ p.status }}">{{ STATUS_TURNO[p.status] }}</span></td>
+      <td class="pequeno suave">{{ p.motor_ia or "—" }}{% if p.segundos_ia %} · {{ "%.1f" | format(p.segundos_ia) }} s{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="suave">Nenhuma passagem ainda. Rode <code>python main.py turno-demo</code> ou envie um livro.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="cartao">
+  <h2>Solicitações abertas por CCO (Sprint 1)</h2>
+  <table>
+    <tr><th>CCO</th><th>Abertas</th><th>Críticas</th><th>Prazo vencido</th></tr>
+    {% for c in abertas %}
+    <tr><td>{{ c.concessao }}</td><td>{{ c.total }}</td><td>{{ c.criticas }}</td><td>{{ c.vencidas }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
