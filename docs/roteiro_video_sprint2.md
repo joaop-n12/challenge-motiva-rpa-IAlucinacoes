@@ -7,7 +7,7 @@ Ordem pensada pelo peso de cada critério: primeiro o fluxo rodando, depois a IA
 1. Confirme que o `.env` tem a chave da OpenAI e o modelo `gpt-4.1-mini`. Sem a chave, a folha manuscrita não é lida, e essa é a parte mais forte do vídeo.
 2. Rode `python main.py turno-demo --limpar` e confira no fim: **PT-00001 VERMELHO**, **PT-00002 AMARELO**, **PT-00003 PENDENTE_LIVRO**.
 3. Abra a PT-00001 e a PT-00002 no painel e leia o que a IA extraiu. A IA pode variar um pouco de uma execução para outra; se variar, adapte as falas.
-4. Deixe abertos: o painel (`python main.py web`, zoom 110%), as imagens `docs/turno_as_is.png` e `docs/turno_to_be.png`, o arquivo `docs/estimativa_ganho.md` e um terminal com fonte grande.
+4. Deixe abertos: o painel (`python main.py painel`, zoom 110%), as imagens `docs/turno_as_is.png` e `docs/turno_to_be.png`, o arquivo `docs/ganho_passagem_turno.md` e um terminal com fonte grande.
 5. Feche qualquer janela que mostre o `.env`: a chave não pode aparecer.
 
 ---
@@ -53,7 +53,7 @@ Ordem pensada pelo peso de cada critério: primeiro o fluxo rodando, depois a IA
 **Fala:** "Agora pelo agente de voz. A operadora pede para passar o turno sem mandar nada, e o agente avisa que falta o livro. Ela dita as ocorrências, quem entra ouve o resumo e aprova falando."
 
 ### Cena 11 · Ganho (4:05–4:35)
-**Tela:** `docs/estimativa_ganho.md`
+**Tela:** `docs/ganho_passagem_turno.md`
 **Fala:** "Cada troca cai de 79 para 18 minutos de trabalho de pessoas, uma redução de 77%. Nos quatro CCOs são 366 horas por mês, cerca de 21 mil reais. A conversa e a aprovação continuam humanas. O ganho mais importante é não perder pendência crítica na troca."
 
 ### Cena 12 · Fechamento (4:35–4:50)

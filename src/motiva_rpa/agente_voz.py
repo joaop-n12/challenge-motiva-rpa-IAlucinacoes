@@ -430,7 +430,7 @@ def consultar_passagem_turno(concessao: str = "VIAOESTE", passagem_id: int | Non
         p = fluxo.repo.obter(int(passagem_id))
     else:
         p = next((x for x in fluxo.repo.listar(limite=50)
-                  if x.concessao == (concessao or "").upper() and x.status != "SUBSTITUIDA"), None)
+                  if x.concessao == (concessao or "").upper() and x.status != "REENVIADA"), None)
     if p is None:
         return {"encontrada": False, "mensagem_para_falar": "Não encontrei passagem de turno para esse CCO."}
     rel = p.relatorio or {}
@@ -445,7 +445,7 @@ def decidir_passagem_turno(passagem_id: int, aprovador: str, decisao: str, comen
     from .fluxo_turno import ErroPassagem
 
     try:
-        r = _f().decidir(int(passagem_id), aprovador, decisao, comentario or "")
+        r = _f().aprovar_ou_devolver(int(passagem_id), aprovador, decisao, comentario or "")
     except ErroPassagem as exc:
         return {"sucesso": False, "codigo": exc.codigo, "mensagem_para_falar": exc.mensagem}
     p = r.passagem

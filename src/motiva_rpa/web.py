@@ -1,6 +1,6 @@
 """Painel web da passagem de turno (FastAPI + Jinja2), junto com a API da Sprint 1.
 
-    python main.py web   →   http://localhost:8000
+    python main.py painel   →   http://localhost:8000
 
 Páginas:  /  ·  /turnos/nova  ·  /turnos/{id}  ·  /turnos/{id}/relatorio
 API e funções do agente de voz (Sprint 1 + Sprint 2):  /docs
@@ -112,14 +112,14 @@ def criar_web(fluxo: FluxoTurno | None = None):
         return render("detalhe.html", msg=msg, **ctx_detalhe(obter(passagem_id)))
 
     @app.post("/turnos/{passagem_id}/decisao", include_in_schema=False)
-    def decidir(
+    def aprovar_ou_devolver(
         passagem_id: int, aprovador: str = Form(...), decisao: str = Form(...), comentario: str = Form(""),
         texto: str = Form(""), abrir: list[str] = Form(default=[]),
     ):
         p = obter(passagem_id)
         abrir_itens = [int(x) for x in abrir if x.isdigit()] if p.etapa_atual == "OPERADOR" else None
         try:
-            r = fluxo.decidir(passagem_id, aprovador, decisao, comentario, texto or None, abrir_itens)
+            r = fluxo.aprovar_ou_devolver(passagem_id, aprovador, decisao, comentario, texto or None, abrir_itens)
         except ErroPassagem as exc:
             return render("detalhe.html", status=400, erro=exc.mensagem, **ctx_detalhe(obter(passagem_id)))
         return RedirectResponse(f"/turnos/{passagem_id}?msg={quote(r.mensagem)}", status_code=303)

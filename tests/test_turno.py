@@ -10,10 +10,10 @@ from conftest import RAIZ, IAFalsa, analise
 from motiva_rpa import agente_voz
 from motiva_rpa.amostras_turno import gerar_livro_foto, gerar_livro_pdf
 from motiva_rpa.config import FUSO
-from motiva_rpa.documentos import ler_documento
+from motiva_rpa.arquivos_livro import ler_documento
 from motiva_rpa.fluxo_turno import ErroPassagem, FluxoTurno
-from motiva_rpa.ganho import calcular, gerar_estimativa
-from motiva_rpa.ia_turno import ContextoLeitura, IATurnoOpenAI, IATurnoRegras, MotorTurno
+from motiva_rpa.estimativa import calcular, gerar_estimativa
+from motiva_rpa.ia_turno import ContextoLeitura, AssistenteTurnoOpenAI, AssistenteTurnoRegras, MotorTurno
 from motiva_rpa.modelos import Entrada
 from motiva_rpa.modelos_turno import LeituraLivro, OcorrenciaLivro, RelatorioPassagem
 from motiva_rpa.regras_turno import ConfigTurno, analisar_turno
@@ -86,7 +86,7 @@ def ambiente(criar_pipeline, config):
                         obstrucao_pista=True, risco_imediato=True),
     }
     ia_turno = IATurnoFalsa()
-    fluxo = FluxoTurno(pipeline, motor=MotorTurno(ia_turno, IATurnoRegras()), cfg=CFG)
+    fluxo = FluxoTurno(pipeline, motor=MotorTurno(ia_turno, AssistenteTurnoRegras()), cfg=CFG)
     yield fluxo, ia_turno, ia1, protocolos
     agente_voz.configurar(None)
     agente_voz.configurar_turno(None)
@@ -193,7 +193,7 @@ def test_sem_livro_fica_pendente_e_pede_o_livro(ambiente, emails_gerados):
     # reenvio com relato substitui a anterior
     novo = fluxo.registrar("Carla Mendes", "Diego Rocha", relato="1) SP-270 km 71 pedras", turno="2026-11-29-NOITE")
     assert novo.status == "AGUARDANDO_OPERADOR" and novo.tipo_livro == "texto"
-    assert fluxo.repo.obter(p.id).status == "SUBSTITUIDA"
+    assert fluxo.repo.obter(p.id).status == "REENVIADA"
 
 
 @pytest.mark.parametrize("saida,entrada,codigo", [
@@ -247,23 +247,23 @@ def test_fluxo_vermelho_completo(ambiente, livro_pdf, emails_gerados):
     assert ia.escritas[0]["analise_das_regras"]["criticidade"] == "VERMELHO"  # e o resultado das regras
 
     with pytest.raises(ErroPassagem) as e:  # quem sai não aprova
-        fluxo.decidir(p.id, "Carla Mendes", "APROVAR", "ok")
+        fluxo.aprovar_ou_devolver(p.id, "Carla Mendes", "APROVAR", "ok")
     assert e.value.codigo == "APROVADOR_E_QUEM_SAI"
     with pytest.raises(ErroPassagem) as e:  # outro operador não aprova
-        fluxo.decidir(p.id, "Marcelo Prado", "APROVAR", "ok")
+        fluxo.aprovar_ou_devolver(p.id, "Marcelo Prado", "APROVAR", "ok")
     assert e.value.codigo == "APROVADOR_ERRADO"
     with pytest.raises(ErroPassagem) as e:  # pendência crítica não citada → comentário obrigatório
-        fluxo.decidir(p.id, "Diego Rocha", "APROVAR")
+        fluxo.aprovar_ou_devolver(p.id, "Diego Rocha", "APROVAR")
     assert e.value.codigo == "JUSTIFICATIVA_OBRIGATORIA"
 
-    r = fluxo.decidir(p.id, "Diego Rocha", "APROVAR", "Ciente do buraco crítico", texto_editado="- Texto revisado")
+    r = fluxo.aprovar_ou_devolver(p.id, "Diego Rocha", "APROVAR", "Ciente do buraco crítico", texto_editado="- Texto revisado")
     assert r.passagem.status == "AGUARDANDO_SUPERVISOR" and not r.passagem.solicitacoes_abertas
     with pytest.raises(ErroPassagem) as e:
-        fluxo.decidir(p.id, "Diego Rocha", "APROVAR", "de novo")
+        fluxo.aprovar_ou_devolver(p.id, "Diego Rocha", "APROVAR", "de novo")
     assert e.value.codigo == "APROVADOR_ERRADO"
 
     total_antes = len(fluxo.p.repo.listar())
-    r = fluxo.decidir(p.id, "Ricardo Alves", "APROVAR", "De acordo")
+    r = fluxo.aprovar_ou_devolver(p.id, "Ricardo Alves", "APROVAR", "De acordo")
     final = r.passagem
     assert final.status == "CONCLUIDA" and final.concluida_em
     assert len(final.solicitacoes_abertas) == 1 and len(fluxo.p.repo.listar()) == total_antes + 1
@@ -274,7 +274,7 @@ def test_fluxo_vermelho_completo(ambiente, livro_pdf, emails_gerados):
     assert "Texto revisado" in html and "Ricardo Alves" in html and final.texto_editado
     assert emails_gerados("turno_concluido")
     with pytest.raises(ErroPassagem) as e:
-        fluxo.decidir(p.id, "Ricardo Alves", "APROVAR", "x")
+        fluxo.aprovar_ou_devolver(p.id, "Ricardo Alves", "APROVAR", "x")
     assert e.value.codigo == "NAO_AGUARDA_DECISAO"
 
 
@@ -283,17 +283,17 @@ def test_operador_pode_desmarcar_itens_e_devolver(ambiente):
     ia.resposta = leitura(ocorrencia(descricao="Placa de km caída", rodovia="SP-280", km=66, situacao="PENDENTE",
                                      categoria="SINALIZACAO"))
     p = fluxo.registrar("Diego Rocha", "Fernanda Lopes", relato="x", turno="T1")
-    r = fluxo.decidir(p.id, "Fernanda Lopes", "APROVAR", "ok", abrir_itens=[])
+    r = fluxo.aprovar_ou_devolver(p.id, "Fernanda Lopes", "APROVAR", "ok", abrir_itens=[])
     assert r.passagem.status == "CONCLUIDA" and r.passagem.solicitacoes_abertas == []
 
     p2 = fluxo.registrar("Diego Rocha", "Fernanda Lopes", relato="x", turno="T2")
     with pytest.raises(ErroPassagem) as e:
-        fluxo.decidir(p2.id, "Fernanda Lopes", "DEVOLVER")
+        fluxo.aprovar_ou_devolver(p2.id, "Fernanda Lopes", "DEVOLVER")
     assert e.value.codigo == "MOTIVO_OBRIGATORIO"
-    r = fluxo.decidir(p2.id, "Fernanda Lopes", "DEVOLVER", "Faltou o horário")
+    r = fluxo.aprovar_ou_devolver(p2.id, "Fernanda Lopes", "DEVOLVER", "Faltou o horário")
     assert r.passagem.status == "DEVOLVIDA"
     p3 = fluxo.registrar("Diego Rocha", "Fernanda Lopes", relato="corrigido", turno="T2")  # reenvio permitido
-    assert p3.status == "AGUARDANDO_OPERADOR" and fluxo.repo.obter(p2.id).status == "SUBSTITUIDA"
+    assert p3.status == "AGUARDANDO_OPERADOR" and fluxo.repo.obter(p2.id).status == "REENVIADA"
 
 
 # ---------------------------------------------------------------------------
@@ -314,7 +314,7 @@ def test_openai_recebe_foto_e_schema(ambiente, tmp_path):
     fluxo = ambiente[0]
     foto = gerar_livro_foto(tmp_path / "livro.jpg", "2026-11-30-MANHA", "Diego Rocha", fluxo.p.repo)
     cliente = ClienteFalso(leitura())
-    ia = IATurnoOpenAI("chave", "gpt-teste", RAIZ / "prompts", cliente=cliente)
+    ia = AssistenteTurnoOpenAI("chave", "gpt-teste", RAIZ / "prompts", cliente=cliente)
     ctx = ContextoLeitura("VIAOESTE", "2026-11-30-MANHA", "Diego Rocha", ["SP-270", "SP-280"])
     ia.ler(ctx, ler_documento(foto), "relato extra")
     chamada = cliente.chamadas[0]
@@ -352,7 +352,7 @@ def test_leitor_por_regras_entende_relato():
     texto = ("1) 04:10 SP-270 km 71+400 int. CNS-2026-000018 pedras na faixa 2, faixa interditada, equipe no local\n"
              "2) SP-280 km 45+300 placa reinstalada. Resolvido.\n"
              "3) Viatura I-03 baixada para manutenção")
-    lido = IATurnoRegras().ler(ContextoLeitura("VIAOESTE", "T", "X"), None, texto)
+    lido = AssistenteTurnoRegras().ler(ContextoLeitura("VIAOESTE", "T", "X"), None, texto)
     assert len(lido.ocorrencias) == 2 and lido.recursos_indisponiveis
     a, b = lido.ocorrencias
     assert a.protocolo_citado == "CNS-2026-000018" and a.km == 71.4 and a.interdicao_ativa
@@ -421,7 +421,7 @@ def test_painel_web_de_ponta_a_ponta(ambiente, livro_pdf):
 def test_estimativa_de_ganho(tmp_path):
     import yaml
 
-    premissas = yaml.safe_load((RAIZ / "config" / "premissas_ganho.yaml").read_text(encoding="utf-8"))
+    premissas = yaml.safe_load((RAIZ / "config" / "estimativa_premissas.yaml").read_text(encoding="utf-8"))
     r = calcular(premissas)
     assert r["passagens_mes"] == 360 and r["aut_min"] < r["man_min"] and r["aut_rs"] < r["man_rs"]
     destino = gerar_estimativa(destino=tmp_path / "ganho.md")

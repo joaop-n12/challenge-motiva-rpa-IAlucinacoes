@@ -1,6 +1,6 @@
 # Estimativa de ganho — passagem de turno do CCO
 
-> Gerado por `python main.py ganho` a partir de `config/premissas_ganho.yaml`. **Premissas do grupo, a validar com a Motiva.**
+> Gerado por `python main.py estimativa` a partir de `config/estimativa_premissas.yaml`. **Premissas do grupo, a validar com a Motiva.**
 
 Volume: 4 CCOs × 3 turnos/dia × 30 dias = **360 passagens de turno por mês**.
 

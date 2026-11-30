@@ -1,4 +1,4 @@
-"""Leitura dos documentos de campo: PDF (texto ou escaneado) e fotos.
+"""Abre o livro do turno (PDF digitado, PDF escaneado ou foto) e prepara o conteúdo para a IA.
 
 O que sai daqui vai para a IA:
 - PDF com texto → o texto extraído (mais barato e preciso que imagem);

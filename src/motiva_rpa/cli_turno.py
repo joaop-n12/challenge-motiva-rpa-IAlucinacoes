@@ -75,7 +75,7 @@ def cmd_turno_demo(args) -> None:
     print()
     print(_tabela([l + [d] for l, (_, d) in zip(_linhas([p for p, _ in feitas]), feitas)], CABECALHO + ["cenário"]))
     print("\nNenhum turno foi passado: todos esperam a decisão humana.")
-    print("Abra o painel:  python main.py web   →  http://localhost:8000")
+    print("Abra o painel:  python main.py painel   →  http://localhost:8000")
 
 
 def cmd_turno(args) -> None:
@@ -106,7 +106,7 @@ def cmd_decidir_turno(args) -> None:
     fluxo = _fluxo()
     abrir = None if args.abrir is None else [int(x) for x in args.abrir.split(",") if x.strip().isdigit()]
     try:
-        r = fluxo.decidir(args.id, args.aprovador, "DEVOLVER" if args.devolver else "APROVAR",
+        r = fluxo.aprovar_ou_devolver(args.id, args.aprovador, "DEVOLVER" if args.devolver else "APROVAR",
                           args.comentario or "", None, abrir)
     except ErroPassagem as exc:
         raise SystemExit(f"Recusado ({exc.codigo}): {exc.mensagem}")
@@ -149,7 +149,7 @@ def cmd_voz_turno(args) -> None:
                                           "decisao": "APROVAR", "comentario": "De acordo."})
 
 
-def cmd_web(args) -> None:
+def cmd_painel(args) -> None:
     import uvicorn
 
     from .web import criar_web
@@ -158,8 +158,8 @@ def cmd_web(args) -> None:
     uvicorn.run(criar_web(), host=args.host, port=args.porta)
 
 
-def cmd_ganho(args) -> None:
-    from .ganho import gerar_estimativa
+def cmd_estimativa(args) -> None:
+    from .estimativa import gerar_estimativa
 
     destino = gerar_estimativa()
     print(destino.read_text(encoding="utf-8"))
@@ -199,9 +199,9 @@ def registrar_comandos(sub) -> None:
     p.add_argument("--turno")
     p.set_defaults(func=cmd_voz_turno)
 
-    p = sub.add_parser("web", help="Sprint 2: painel web + API (http://localhost:8000)")
+    p = sub.add_parser("painel", help="Sprint 2: painel do CCO + API (http://localhost:8000)")
     p.add_argument("--porta", type=int, default=8000)
     p.add_argument("--host", default="127.0.0.1")
-    p.set_defaults(func=cmd_web)
+    p.set_defaults(func=cmd_painel)
 
-    sub.add_parser("ganho", help="Sprint 2: recalcula a estimativa de ganho").set_defaults(func=cmd_ganho)
+    sub.add_parser("estimativa", help="Sprint 2: recalcula a estimativa de ganho").set_defaults(func=cmd_estimativa)

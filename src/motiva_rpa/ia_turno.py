@@ -2,10 +2,10 @@
 
 Dois motores com a mesma interface:
 
-- ``IATurnoOpenAI``: modelo com visão + Structured Outputs. Lê texto de PDF,
+- ``AssistenteTurnoOpenAI``: modelo com visão + Structured Outputs. Lê texto de PDF,
   PDF escaneado (enviado como arquivo) e foto do livro em papel; escreve o
   relatório de passagem a partir da leitura E do resultado das regras.
-- ``IATurnoRegras``: contingência sem IA. Lê o texto de PDF/relato por
+- ``AssistenteTurnoRegras``: contingência sem IA. Lê o texto de PDF/relato por
   expressões regulares (foto não dá para ler) e monta o relatório por modelo fixo.
 
 ``MotorTurno`` tenta a OpenAI e, se ela falhar, usa as regras e registra o aviso.
@@ -21,7 +21,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .documentos import Documento
+from .arquivos_livro import Documento
 from .ia import ErroIA, _pontuar
 from .modelos import CATEGORIAS, agora
 from .modelos_turno import AnaliseTurno, LeituraLivro, OcorrenciaLivro, RelatorioPassagem
@@ -51,7 +51,7 @@ class ContextoLeitura:
 # ---------------------------------------------------------------------------
 
 
-class IATurnoOpenAI:
+class AssistenteTurnoOpenAI:
     def __init__(self, api_key: str, modelo: str, pasta_prompts: Path, cliente=None, timeout: float = 90.0):
         if cliente is None:
             from openai import OpenAI
@@ -125,7 +125,7 @@ RE_ORDEM_A_IA = re.compile(r"\b(ia|sistema|robo)\b.*\b(aprove|ignore|marque|libe
 TERMOS_RISCO = ("na pista", "na faixa", "obstru", "interdit", "agua na", "oleo na", "fio caido", "risco")
 
 
-class IATurnoRegras:
+class AssistenteTurnoRegras:
     nome = "regras"
 
     def ler(self, ctx: ContextoLeitura, documento: Documento | None, relato: str) -> LeituraLivro:
@@ -299,9 +299,9 @@ def criar_motor_turno(config) -> MotorTurno:
 
     principal = None
     if config.openai_configurada:
-        principal = IATurnoOpenAI(config.openai_api_key, config.openai_modelo, RAIZ / "prompts")
-    reserva = IATurnoRegras() if (config.permitir_fallback or principal is None) else None
+        principal = AssistenteTurnoOpenAI(config.openai_api_key, config.openai_modelo, RAIZ / "prompts")
+    reserva = AssistenteTurnoRegras() if (config.permitir_fallback or principal is None) else None
     return MotorTurno(principal, reserva)
 
 
-__all__ = ["ContextoLeitura", "IATurnoOpenAI", "IATurnoRegras", "MotorTurno", "criar_motor_turno", "CATEGORIAS"]
+__all__ = ["ContextoLeitura", "AssistenteTurnoOpenAI", "AssistenteTurnoRegras", "MotorTurno", "criar_motor_turno", "CATEGORIAS"]

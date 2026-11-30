@@ -14,12 +14,12 @@ Comandos principais
 
 Sprint 2 — passagem de turno do CCO
   turno-demo     gera livros de exemplo e registra 3 passagens (PDF, foto e sem livro)
-  web            painel web: enviar livro, revisar, aprovar/devolver (http://localhost:8000)
+  painel         painel do CCO: enviar livro, revisar, aprovar/devolver (http://localhost:8000)
   turno          registra uma passagem pela linha de comando
   turnos         lista as passagens
   decidir-turno  aprova ou devolve uma passagem
   voz-turno      simula a passagem de turno pelo agente de voz
-  ganho          recalcula a estimativa de ganho (docs/estimativa_ganho.md)
+  estimativa     recalcula a estimativa de ganho (docs/ganho_passagem_turno.md)
 """
 
 from __future__ import annotations

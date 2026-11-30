@@ -13,7 +13,7 @@ Este projeto automatiza essa troca. O livro do turno (PDF, foto da folha ou rela
 
 ```bash
 python main.py turno-demo --limpar    # monta o cenário: solicitações, 2 livros de exemplo e 3 passagens
-python main.py web                    # abre o painel do CCO em http://localhost:8000
+python main.py painel                    # abre o painel do CCO em http://localhost:8000
 ```
 
 ---
@@ -83,13 +83,13 @@ Com isso, a IA escreve o relatório de passagem, a lista de prioridades e um res
 stateDiagram-v2
     [*] --> PENDENTE_LIVRO: chegou sem livro e sem relato
     [*] --> AGUARDANDO_OPERADOR: livro lido e conferido
-    PENDENTE_LIVRO --> SUBSTITUIDA: novo envio
+    PENDENTE_LIVRO --> REENVIADA: novo envio
     AGUARDANDO_OPERADOR --> AGUARDANDO_SUPERVISOR: aprovada, turno vermelho
     AGUARDANDO_OPERADOR --> CONCLUIDA: aprovada, turno verde/amarelo
     AGUARDANDO_SUPERVISOR --> CONCLUIDA: aprovada
     AGUARDANDO_OPERADOR --> DEVOLVIDA: devolvida com motivo
     AGUARDANDO_SUPERVISOR --> DEVOLVIDA: devolvida com motivo
-    DEVOLVIDA --> SUBSTITUIDA: novo envio
+    DEVOLVIDA --> REENVIADA: novo envio
 ```
 
 ### Peças do sistema
@@ -104,7 +104,7 @@ flowchart TB
     LER --> REG[Regras: livro × solicitações da Sprint 1]
     REG --> ESC[IA escreve o relatório]
     ESC --> FILA[(Fila de aprovação)]
-    FILA --> DEC[FluxoTurno.decidir — pessoas]
+    FILA --> DEC[FluxoTurno.aprovar_ou_devolver — pessoas]
     DEC --> FIM[Ação final: pipeline da Sprint 1 · histórico · relatório · e-mails]
 ```
 
@@ -112,7 +112,7 @@ Os três pontos de entrada chamam **as mesmas funções**, então o comportament
 
 | Entrada | Como usar |
 |---|---|
-| **Painel web** | `python main.py web` → `/turnos/nova` para enviar, `/turnos/{id}` para revisar e decidir |
+| **Painel web** | `python main.py painel` → `/turnos/nova` para enviar, `/turnos/{id}` para revisar e decidir |
 | **Agente de voz** | ferramentas `iniciar_passagem_turno`, `consultar_passagem_turno` e `decidir_passagem_turno` (formato *tools* da OpenAI, também em `POST /voz/ferramentas/{nome}`); simulação em `python main.py voz-turno` |
 | **Terminal** | `python main.py turno …` e `python main.py decidir-turno …` |
 
@@ -201,7 +201,7 @@ Regras auxiliares que alimentam a decisão:
 
 ### Estimativa de ganho
 
-Base: 4 CCOs × 3 trocas por dia × 30 dias = **360 passagens por mês**. As premissas estão em [`config/premissas_ganho.yaml`](config/premissas_ganho.yaml), e `python main.py ganho` refaz a conta.
+Base: 4 CCOs × 3 trocas por dia × 30 dias = **360 passagens por mês**. As premissas estão em [`config/estimativa_premissas.yaml`](config/estimativa_premissas.yaml), e `python main.py estimativa` refaz a conta.
 
 | | Hoje | Com o robô |
 |---|---|---|
@@ -209,14 +209,14 @@ Base: 4 CCOs × 3 trocas por dia × 30 dias = **360 passagens por mês**. As pre
 | Horas por mês nos 4 CCOs | 474 h | 108 h (**366 h a menos**) |
 | Custo por mês (pessoas + IA) | R$ 27.870 | R$ 6.138 (**R$ 21.732 de economia**) |
 
-A conta detalhada por etapa está em [`docs/estimativa_ganho.md`](docs/estimativa_ganho.md). A conversa entre os operadores e a aprovação continuam humanas, mas ficam mais curtas. O maior benefício é de segurança e não aparece na planilha: uma pendência crítica deixa de depender da memória de quem sai.
+A conta detalhada por etapa está em [`docs/ganho_passagem_turno.md`](docs/ganho_passagem_turno.md). A conversa entre os operadores e a aprovação continuam humanas, mas ficam mais curtas. O maior benefício é de segurança e não aparece na planilha: uma pendência crítica deixa de depender da memória de quem sai.
 
 ### Documentos da entrega
 
 | Documento | Arquivo |
 |---|---|
 | Desenho AS-IS / TO-BE | `docs/turno_as_is.png`, `docs/turno_to_be.png` (gerados por `docs/gerar_diagramas.py`) |
-| Estimativa de ganho | `docs/estimativa_ganho.md` |
+| Estimativa de ganho | `docs/ganho_passagem_turno.md` |
 | Roteiro do vídeo | `docs/roteiro_video_sprint2.md` |
 | Documentação da Sprint 1 | `docs/sprint1.md` |
 
@@ -246,12 +246,12 @@ Para usar a IA, preencha no `.env` o `OPENAI_API_KEY` e o `OPENAI_MODEL=gpt-4.1-
 | Comando | Para quê |
 |---|---|
 | `python main.py turno-demo [--limpar]` | prepara todo o cenário de demonstração |
-| `python main.py web` | painel + API + ferramentas de voz |
+| `python main.py painel` | painel + API + ferramentas de voz |
 | `python main.py turno --saida NOME --entrada NOME [--livro arquivo] [--relato texto]` | registra uma passagem |
 | `python main.py turnos` | lista as passagens |
 | `python main.py decidir-turno ID --aprovador NOME (--aprovar \| --devolver) [--comentario …] [--abrir 1,3]` | decide |
 | `python main.py voz-turno` | conversa simulada com o agente de voz |
-| `python main.py ganho` | recalcula a estimativa |
+| `python main.py estimativa` | recalcula a estimativa |
 | `python main.py demo`, `listar`, `api`, `voz`… | comandos da Sprint 1 |
 
 Os e-mails gerados ficam em `saida/emails/` e os relatórios finais em `saida/turnos/`.
@@ -262,10 +262,10 @@ Os e-mails gerados ficam em `saida/emails/` e os relatórios finais em `saida/tu
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `src/motiva_rpa/fluxo_turno.py` | orquestra: `registrar` → `decidir` → `_acao_final` |
+| `src/motiva_rpa/fluxo_turno.py` | orquestra: `registrar` → `decidir` → `_efetivar_passagem` |
 | `src/motiva_rpa/ia_turno.py` | leitura e redação com OpenAI; leitor por regras de contingência |
 | `src/motiva_rpa/regras_turno.py` | cruzamento com o sistema, prioridades, cor do turno e alçada |
-| `src/motiva_rpa/documentos.py` | abre PDF e imagens e prepara para o modelo |
+| `src/motiva_rpa/arquivos_livro.py` | abre PDF e imagens e prepara para o modelo |
 | `src/motiva_rpa/modelos_turno.py` | schemas `LeituraLivro`, `RelatorioPassagem` e o registro `PassagemTurno` |
 | `src/motiva_rpa/registro_turno.py` | tabelas `passagens_turno` e `historico_turno`, no mesmo SQLite da Sprint 1 |
 | `src/motiva_rpa/web.py` + `templates/` | painel do CCO |

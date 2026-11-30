@@ -1,6 +1,6 @@
 """Estimativa de ganho da passagem de turno: manual × robô.
 
-Lê config/premissas_ganho.yaml, calcula e escreve docs/estimativa_ganho.md.
+Lê config/estimativa_premissas.yaml, calcula e escreve docs/ganho_passagem_turno.md.
 Se houver passagens lidas pela OpenAI no banco, inclui o tempo MEDIDO da IA.
 """
 
@@ -61,7 +61,7 @@ def _tempo_medido() -> tuple[int, float] | None:
 
 
 def gerar_estimativa(premissas_path: Path | None = None, destino: Path | None = None) -> Path:
-    premissas = yaml.safe_load(Path(premissas_path or RAIZ / "config" / "premissas_ganho.yaml").read_text(encoding="utf-8"))
+    premissas = yaml.safe_load(Path(premissas_path or RAIZ / "config" / "estimativa_premissas.yaml").read_text(encoding="utf-8"))
     r = calcular(premissas)
     n = r["passagens_mes"]
     reducao = 1 - r["aut_min"] / r["man_min"]
@@ -69,7 +69,7 @@ def gerar_estimativa(premissas_path: Path | None = None, destino: Path | None = 
     l = [
         "# Estimativa de ganho — passagem de turno do CCO",
         "",
-        "> Gerado por `python main.py ganho` a partir de `config/premissas_ganho.yaml`. "
+        "> Gerado por `python main.py estimativa` a partir de `config/estimativa_premissas.yaml`. "
         "**Premissas do grupo, a validar com a Motiva.**",
         "",
         f"Volume: {premissas['volume']['ccos']} CCOs × {premissas['volume']['turnos_por_dia']} turnos/dia × "
@@ -122,7 +122,7 @@ def gerar_estimativa(premissas_path: Path | None = None, destino: Path | None = 
     l += ["## Etapas que seguem com pessoas", "",
           "- **A aprovação**: o operador que entra revisa e aprova; no turno vermelho, o supervisor também.",
           "- **A conversa entre os operadores** continua, mais curta e guiada pelo relatório.", ""]
-    destino = Path(destino or RAIZ / "docs" / "estimativa_ganho.md")
+    destino = Path(destino or RAIZ / "docs" / "ganho_passagem_turno.md")
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text("\n".join(l), encoding="utf-8")
     return destino

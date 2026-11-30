@@ -3,7 +3,7 @@
     registrar()  livro (PDF / foto / relato) → IA lê → regras cruzam com o sistema
                  → IA escreve o relatório → fila de aprovação
     decidir()    operador que entra aprova/devolve; no turno VERMELHO o supervisor também
-    _acao_final()  SÓ depois da última aprovação: abre as solicitações dos itens novos
+    _efetivar_passagem()  SÓ depois da última aprovação: abre as solicitações dos itens novos
                  (pipeline da Sprint 1), registra no histórico das solicitações citadas,
                  gera o relatório e avisa CCO, operador e supervisão.
 
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config import RAIZ, Config, carregar_config
-from .documentos import DocumentoInvalido, ler_documento, validar_arquivo
+from .arquivos_livro import DocumentoInvalido, ler_documento, validar_arquivo
 from .ia_turno import ContextoLeitura, MotorTurno, criar_motor_turno
 from .modelos import Entrada, agora
 from .modelos_turno import STATUS_TURNO, PassagemTurno
@@ -129,9 +129,9 @@ class FluxoTurno:
         for antiga in self.repo.listar(limite=50):
             if (antiga.id != p.id and antiga.concessao == concessao and antiga.turno == turno
                     and antiga.status in ("PENDENTE_LIVRO", "DEVOLVIDA")):
-                antiga.status = "SUBSTITUIDA"
+                antiga.status = "REENVIADA"
                 self.repo.atualizar(antiga)
-                self.repo.evento(antiga, "SUBSTITUIDA", f"por {p.codigo}")
+                self.repo.evento(antiga, "REENVIADA", f"por {p.codigo}")
 
         if arquivo_livro:
             destino = self.pasta_livros / p.codigo / Path(arquivo_livro).name
@@ -207,7 +207,7 @@ class FluxoTurno:
     # ------------------------------------------------------------------
     # 2. decisão humana
     # ------------------------------------------------------------------
-    def decidir(
+    def aprovar_ou_devolver(
         self,
         passagem_id: int,
         aprovador: str,
@@ -282,14 +282,14 @@ class FluxoTurno:
                          lambda: self.notificador.aprovacao_pendente(p, sup, "SUPERVISOR"))
             return Decisao(p, f"Aprovado por {nome}. Turno VERMELHO: agora falta o supervisor.")
 
-        self._acao_final(p)
+        self._efetivar_passagem(p)
         abertas = f" Solicitações abertas: {', '.join(p.solicitacoes_abertas)}." if p.solicitacoes_abertas else ""
         return Decisao(p, f"Turno passado. Relatório em {Path(p.arquivo_relatorio).name}.{abertas}")
 
     # ------------------------------------------------------------------
     # 3. ação final — só depois da última aprovação humana
     # ------------------------------------------------------------------
-    def _acao_final(self, p: PassagemTurno) -> None:
+    def _efetivar_passagem(self, p: PassagemTurno) -> None:
         analise = p.analise_obj
         escolhidos = next((a.get("itens_para_abrir", []) for a in p.aprovacoes if a["papel"] == "OPERADOR"), [])
 

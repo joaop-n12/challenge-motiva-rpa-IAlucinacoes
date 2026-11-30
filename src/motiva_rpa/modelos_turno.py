@@ -25,7 +25,7 @@ STATUS_TURNO = {
     "AGUARDANDO_SUPERVISOR": "Aguardando o supervisor do CCO",
     "DEVOLVIDA": "Devolvida ao operador que sai",
     "CONCLUIDA": "Turno passado",
-    "SUBSTITUIDA": "Substituída por um novo envio",
+    "REENVIADA": "Trocada por um reenvio",
 }
 STATUS_TURNO_ABERTOS = ("PENDENTE_LIVRO", "AGUARDANDO_OPERADOR", "AGUARDANDO_SUPERVISOR")
 

@@ -1,7 +1,7 @@
 # =====================================================================
 # Premissas da estimativa de ganho — passagem de turno do CCO
 # PREMISSA DO GRUPO, a validar com a Motiva. Mude os números e rode:
-#   python main.py ganho
+#   python main.py estimativa
 # =====================================================================
 
 volume:
