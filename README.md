@@ -316,8 +316,8 @@ Os 18 minutos que sobram são de propósito: a **conversa entre os operadores** 
 Requer **Python 3.10 ou mais novo**.
 
 ```bash
-git clone <url-do-repositorio>
-cd motiva-rpa
+git clone https://github.com/joaop-n12/challenge-motiva-rpa-IAlucinacoes.git
+cd challenge-motiva-rpa-IAlucinacoes
 python -m venv .venv
 # Windows:      .\.venv\Scripts\Activate.ps1
 # macOS/Linux:  source .venv/bin/activate
@@ -368,7 +368,7 @@ São **83 testes** (55 da Sprint 1 e 28 da Sprint 2), que rodam sem internet e s
 ## 11. Estrutura do repositório
 
 ```text
-motiva-rpa/
+challenge-motiva-rpa-IAlucinacoes/
 ├── main.py                       # python main.py <comando>
 ├── config/
 │   ├── roteamento.yaml           # Sprint 1: equipes, concessões e SLA
